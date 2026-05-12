@@ -1,0 +1,12 @@
+from dotenv import load_dotenv
+from langchain_groq import ChatGroq
+
+load_dotenv()
+
+model = ChatGroq(
+    model="llama-3.3-70b-versatile"
+)
+
+response = model.invoke("What is the capital of France?")
+
+print(response.content)

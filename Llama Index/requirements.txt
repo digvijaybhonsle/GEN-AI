@@ -1,0 +1,9 @@
+llama-index
+llama-index-llms-mistralai
+llama-index-embeddings-huggingface
+mistralai
+sentence-transformers
+transformers
+torch
+pypdf
+python-dotenv

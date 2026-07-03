@@ -1,0 +1,98 @@
+ingest.py -> document ingestion pipeline
+
+import os
+from dotenv import load_dotenv
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbedding
+from langchain_chroma import Chroma
+
+load_dotenv()
+
+DATA_PATH="data/sample.pdf"
+DB_PATH="vectordb"
+
+loader = PyPDFLoader(DATA_PATH)
+documents = loader.load()
+
+print(f"Loaded {len(document)} pages")
+
+#chunking
+text_splitter = RecursiveCharacterTextSplitter(
+	chunk_size=1000,
+	chunk_overlap=200
+)
+chunks = text_splitter.split_documents(documents)
+print(f"Created {len(chunks)} chunks")
+
+#embeddings
+embedding = HuggingFaceEmbeddings(
+	model_name="sentence-transformers/all-MinLM-L6-v2"
+)
+
+vectorstore = Chroma.from_documents(
+	documents=chunks,
+	embedding=embeddings,
+	persist_directory=DB_PATH
+)
+
+print("vector DB created successfully")
+
+
+main.py -> RAG query pipeline
+import os
+from dotenv import load_dotenv
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbedding
+from lanchain_chroma import Chroma
+
+load_dotenv()
+
+DB_PATH = "vector_db"
+
+#embedding model
+embedding = HuggingFaceEmbeddings(
+	model_name="sentence-trnasformer/all-MiniLM-L6-v2"
+)
+
+#load vector DB
+vectorstore = Chorma(
+	persist_directory=DB_PATH,
+	embedding_function=embeddings
+)
+
+retriever = vectorstore.as_retriever(
+	search_type="similarity",
+	sarch_kwargs={"k" : 3}
+)
+
+#LLM
+llm = ChatMistralAI(
+	model="mistral-small-latest",
+	api_key=os.getenv("Mistral_API_KEY"),
+	temperature=0.3
+)
+
+#RAG Chain
+qa_chain = RetrivalQA.from_chain_type(
+	llm=lmm,
+	retriever=retriever,
+	return_source_documents=True
+)
+
+print("\nRAG System Ready\n")
+
+while True:
+	query = input("Ask Queation: ")
+	if query.lower() == "exit":
+		break
+
+	response = qa_chain.invoke({"query": query})
+	print("\nAnswer:\n")
+	print(response["result"])
+
+	print("\nSources:\n")
+	for doc in response["source_documents"]:
+        	print(doc.metadata)
+	print("\n" + "=" * 50 + "\n")
